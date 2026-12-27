@@ -1,29 +1,42 @@
-# Montage Studio Agent
+# Montage Studio Agent — MACS Media Engineering
 
-Private ChatGPT plugin adapter for the existing Montage action service.
-Canonical Sites project: `appgprj_6add5ed18c7c8191b5b268b8a92e8ba8`.
-This directory mirrors the privately hosted plugin source for owner control.
-It creates no project, timeline, job or media database.
+One private ChatGPT plugin and one existing action service. This repository is
+the source mirror for owner control; do not create a second Site or MCP backend.
+The production target must be explicitly selected. Browser-local projects stay
+local. No media, account credentials or client content belong in the package.
 
-The Sites gateway authenticates the caller. Before any Studio operation,
-set `MONTAGE_OWNER_EMAIL` to the verified owner email and store an existing
-least-privilege Montage service token as secret `MONTAGE_STUDIO_TOKEN`.
-Use hosted secret settings; never place either token or password in chat/source.
-Service tokens expire and are revocable using the existing Montage API.
-The adapter is deliberately pinned to isolated staging until authenticated
-acceptance and an explicit production switch. Browser-local projects are separate.
+## Bootstrap and environment
 
-MCP tools: montage_connection_status, montage_capabilities,
-montage_describe_action, montage_projects, montage_action.
-Capabilities/actions, approval flags, optimistic versions and idempotency remain
-owned by the same backend service. Missing setup fails closed.
+- Default: isolated staging with `MONTAGE_STUDIO_TOKEN`.
+- Explicit production: `MONTAGE_STUDIO_ENVIRONMENT=production` and a distinct
+  dedicated `MONTAGE_PRODUCTION_TOKEN` in the private hosted secret store.
+- Verify owner identity with `MONTAGE_OWNER_EMAIL`. Invalid configuration,
+  wrong owner, missing token, and unknown targets fail closed.
+- Obtain a separate expiring scoped service token through the authenticated
+  Studio token issuance contract. Prefer project:read, timeline:read initially.
+  Grant project:write/timeline:write only for approved editing. Do not use an
+  account password, raw session, signing key or existing token from another
+  environment. Production token issuance must be owner-controlled. A secure
+  issuance/control interface and live project discovery are still blockers.
+- The private adapter intentionally disables spend, token-management, publishing,
+  external-source mutations, arbitrary backend action IDs and unapproved edits.
+  Edits need explicit human approval plus a stable idempotency key. Paid lanes,
+  if separately released, require independent budget and approval enforcement.
 
-Tests: `node --test worker/index.test.mjs`.
-Runtime build uses the Sites Worker ESM workflow. Publishing provisions the
-canonical private plugin; do not upload a duplicate plugin package.
-The Next `/api/mcp` adapter provides the same action boundary for sovereign
-hosting using the standard MCP SDK. Its Vercel endpoint remains protected by
-existing project SSO; do not publish a temporary share link as an MCP endpoint.
+## Agent use
 
-Rollback: revert the app consolidation and restore the prior private Site version.
-No schema/data migrations or credential changes are made by this adapter.
+ChatGPT: existing Montage Studio Agent plugin. Begin with connection status,
+capabilities, and describe the action. For Hermes, Antigravity, Codex, Claude
+and other MCP clients, reuse the standard MCP or existing CLI and local pipeline
+contract described in [the multi-agent workflow](../../docs/MACS-MULTI-AGENT-WORKFLOW.md).
+The sovereign MCP route is source-available; its public production availability
+must be verified separately. Never share one owner's token among agents.
+
+## Evidence and rollout
+
+Before production connect: independent code/security review of the exact diff,
+owner-only Sites audience, secure token issuance, project list and describe
+readback, denial of unapproved actions by non-mutating test, rollback preserved.
+The previous private Site version stays available for rollback; remove and revoke
+only the newly issued scoped token. No backend deployment or data migration in
+this adapter change. Run `node --test worker/index.test.mjs`, build and validate.
